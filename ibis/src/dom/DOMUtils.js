@@ -971,6 +971,19 @@
     },
 
     /**
+     * Returns true if the attribute name is reserved for the editor, eg: data-mce-object or _moz_resizing.
+     *
+     * @method isInternalAttribute
+     * @param {String} name Attribute name.
+     * @return {Boolean} True if the name is internal.
+     */
+    isInternalAttribute: function (name) {
+      name = String(name || '').trim().toLowerCase();
+
+      return name.charAt(0) === '_' || name.indexOf('-mce-') !== -1;
+    },
+
+    /**
      * Returns the specified attribute by name.
      *
      * @method getAttrib
