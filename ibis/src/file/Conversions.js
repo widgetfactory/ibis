@@ -53,7 +53,8 @@ function parseDataUri(uri) {
 
   uri = decodeURIComponent(uri).split(',');
 
-  matches = /data:([^;]+)/.exec(uri[0]);
+  matches = /^data:([^;]+)/.exec(uri[0]);
+  
   if (matches) {
     type = matches[1];
   }
