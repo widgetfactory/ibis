@@ -19,7 +19,7 @@
 
 var nav = navigator,
   userAgent = nav.userAgent;
-var opera, webkit, ie, gecko, mac, iDevice, android, fileApi, phone, tablet, windowsPhone, isTouchEnabled;
+var opera, webkit, gecko, mac, iDevice, android, fileApi, phone, tablet, windowsPhone, isTouchEnabled;
 
 function matchMediaQuery(query) {
   return "matchMedia" in window ? matchMedia(query).matches : false;
@@ -39,10 +39,7 @@ function isIpad() {
 opera = window.opera && window.opera.buildNumber;
 android = /Android/.test(userAgent);
 webkit = /WebKit/.test(userAgent);
-ie = !webkit && !opera && (/MSIE/gi).test(userAgent) && (/Explorer/gi).test(nav.appName);
-ie = ie && /MSIE (\w+)\./.exec(userAgent)[1];
-ie = ie && !webkit;
-gecko = !webkit && !ie && /Gecko/.test(userAgent);
+gecko = !webkit && /Gecko/.test(userAgent);
 mac = userAgent.indexOf('Mac') != -1;
 iDevice = /(iPad|iPhone)/.test(userAgent) || isIpad();
 fileApi = "FormData" in window && "FileReader" in window && "URL" in window && !!URL.createObjectURL;
@@ -74,13 +71,13 @@ ibis.util.Env = {
   webkit: webkit,
 
   /**
-   * Constant that is more than zero if the browser is IE.
+   * Internet Explorer is not supported, always false.
    *
    * @property ie
    * @type Boolean
-   * @final
+   * @deprecated
    */
-  ie: ie,
+  ie: false,
 
   /**
    * Constant that is true if the browser is Gecko.
@@ -202,26 +199,16 @@ ibis.isOpera = opera;
 ibis.isWebKit = webkit;
 
 /**
- * Constant that is true if the browser is IE.
+ * Internet Explorer and legacy Edge are not supported. These flags are always false
+ * and kept only for backwards compatibility with third-party plugins.
  *
  * @property isIE
  * @type Boolean
- * @final
+ * @deprecated
  */
-
-ibis.isIE = ie;
-
-// IE 11
-ibis.isIE11 = ie && /Trident\/7.0/.test(userAgent) && /rv:11.0/.test(userAgent);
-
-
-// IE 12 / Edge
-ibis.isIE12 = (userAgent.indexOf('Edge/') != -1 && !ie) ? 12 : false;
-
-// Remove webkit flag
-if (ibis.isIE12) {
-  ibis.isWebKit = false;
-}
+ibis.isIE = false;
+ibis.isIE11 = false;
+ibis.isIE12 = false;
 
 /**
  * Constant that is true if the browser is Gecko.

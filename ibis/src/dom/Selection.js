@@ -602,10 +602,6 @@
       self.lastFocusBookmark = null;
 
       if (node) {
-        if (!content && self.controlSelection.controlSelect(node)) {
-          return;
-        }
-
         idx = dom.nodeIndex(node);
         rng.setStart(node.parentNode, idx);
         rng.setEnd(node.parentNode, idx + 1);

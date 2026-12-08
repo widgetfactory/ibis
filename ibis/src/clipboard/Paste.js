@@ -22,9 +22,6 @@ var each = ibis.each,
     BlobCache = ibis.file.BlobCache,
     Env = ibis.util.Env;
 
-// IE flag to include Edge
-var isIE = ibis.isIE || ibis.isIE12;
-
 function getBase64FromUri(uri) {
     var idx;
 
@@ -561,18 +558,6 @@ var setup = function (editor, pasteBin) {
         // Not a keyboard paste prevent default paste and try to grab the clipboard contents using different APIs
         if (!isKeyBoardPaste()) {
             e.preventDefault();
-        }
-
-        // Try IE only method if paste isn't a keyboard paste
-        if (isIE && (!isKeyBoardPaste() || e.ieFake) && !Utils.hasContentType(clipboardContent, 'text/html')) {
-            pasteBin.create();
-
-            editor.dom.bind(editor.dom.get('mcepastebin'), 'paste', function (e) {
-                e.stopPropagation();
-            });
-
-            editor.getDoc().execCommand('Paste', false, null);
-            clipboardContent["text/html"] = pasteBin.getHtml();
         }
 
         if (isPlainTextFileUrl(clipboardContent)) {

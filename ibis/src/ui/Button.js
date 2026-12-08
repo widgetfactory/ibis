@@ -87,27 +87,12 @@
 		 */
     postRender: function () {
       var self = this,
-        s = self.settings,
-        imgBookmark;
-
-      // In IE a large image that occupies the entire editor area will be deselected when a button is clicked, so
-      // need to keep the selection in case the selection is lost
-      if (ibis.isIE && self.editor) {
-        Event.add(self.id, 'mousedown', function () {
-          var nodeName = self.editor.selection.getNode().nodeName;
-          imgBookmark = nodeName === 'IMG' ? self.editor.selection.getBookmark() : null;
-        });
-      }
+        s = self.settings;
 
       Event.add(self.id, 'click', function (e) {
         Event.cancel(e);
 
         if (!self.isDisabled()) {
-          // restore the selection in case the selection is lost in IE
-          if (ibis.isIE && self.editor && imgBookmark !== null) {
-            self.editor.selection.moveToBookmark(imgBookmark);
-          }
-
           return s.onclick.call(s.scope, e);
         }
       });

@@ -92,11 +92,7 @@
       elm.type = 'text/javascript';
       elm.src = ibis._addVer(url);
 
-      // Add onload listener for non IE browsers since IE9
-      // fires onload event before the script is parsed and executed
-      if (!ibis.isIE || ibis.isIE11) {
-        elm.onload = done;
-      }
+      elm.onload = done;
 
       // Add onerror event will get fired on some browsers but not all of them
       elm.onerror = error;

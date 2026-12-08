@@ -24,7 +24,6 @@
     extend = ibis.extend,
     each = ibis.each,
     isGecko = ibis.isGecko,
-    isIE = ibis.isIE,
     is = ibis.is,
     ThemeManager = ibis.ThemeManager,
     PluginManager = ibis.PluginManager,
@@ -559,21 +558,6 @@
 
           // Use specified iframe height or the targets offsetHeight
           h = o.iframeHeight || e.offsetHeight;
-
-          // Store away the selection when it's changed to it can be restored later with a editor.focus() call
-          if (isIE) {
-            self.onInit.add(function (ed) {
-              ed.dom.bind(ed.getBody(), 'beforedeactivate keydown keyup', function () {
-                ed.bookmark = ed.selection.getBookmark(1);
-              });
-            });
-
-            self.onNodeChange.add(function (ed) {
-              if (document.activeElement.id == ed.id + "_ifr") {
-                ed.bookmark = ed.selection.getBookmark(1);
-              }
-            });
-          }
         }
 
         self.editorContainer = o.editorContainer;
@@ -1635,13 +1619,7 @@
      * @method hide
      */
     hide: function () {
-      var self = this,
-        doc = self.getDoc();
-
-      // Fixed bug where IE has a blinking cursor left from the editor
-      if (isIE && doc) {
-        doc.execCommand('SelectAll');
-      }
+      var self = this;
 
       // We must save before we hide so Safari doesn't crash
       self.save();
@@ -1819,14 +1797,9 @@
 
         // Check if forcedRootBlock is configured and that the block is a valid child of the body
         if (forcedRootBlockName && self.schema.isValidChild(body.nodeName.toLowerCase(), forcedRootBlockName.toLowerCase())) {
-          if (isIE) {
-            // IE renders BR elements in blocks so lets just add an empty block
-            content = '<' + forcedRootBlockName + '></' + forcedRootBlockName + '>';
-          } else {
-            content = '<' + forcedRootBlockName + '><br data-mce-bogus="1"></' + forcedRootBlockName + '>';
-          }
-        } else if (!isIE) {
-          // We need to add a BR when forced_root_block is disabled on non IE browsers to place the caret
+          content = '<' + forcedRootBlockName + '><br data-mce-bogus="1"></' + forcedRootBlockName + '>';
+        } else {
+          // We need to add a BR when forced_root_block is disabled to place the caret
           content = '<br data-mce-bogus="1">';
         }
 
@@ -2160,16 +2133,10 @@
      */
     remove: function () {
       var self = this,
-        elm = self.getContainer(),
-        doc = self.getDoc();
+        elm = self.getContainer();
 
       if (!self.removed) {
         self.removed = 1; // Cancels post remove event execution
-
-        // Fixed bug where IE has a blinking cursor left from the editor
-        if (isIE && doc) {
-          doc.execCommand('SelectAll');
-        }
 
         // We must save before we hide so Safari doesn't crash
         self.save();

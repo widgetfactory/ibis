@@ -164,7 +164,7 @@
     createDropMenu: function (id, s, cc) {
       var self = this,
         ed = self.editor,
-        c, bm, cls;
+        c, cls;
 
       s = extend({
         'class': 'mceDropDown',
@@ -193,22 +193,6 @@
           };
         }
       });
-
-      // Fix for bug #1897785, #1898007
-      if (ibis.isIE) {
-        c.onShowMenu.add(function () {
-          // IE 8 needs focus in order to store away a range with the current collapsed caret location
-          ed.focus();
-          bm = ed.selection.getBookmark(1);
-        });
-
-        c.onHideMenu.add(function () {
-          if (bm) {
-            ed.selection.moveToBookmark(bm);
-            bm = 0;
-          }
-        });
-      }
 
       ed.onRemove.add(function () {
         c.destroy();
@@ -694,10 +678,6 @@
 
       if (!s.onclick) {
         s.onclick = function (v) {
-          if (ibis.isIE) {
-            bm = ed.selection.getBookmark(1);
-          }
-
           ed.execCommand(s.cmd, s.ui || false, v || s.value);
         };
       }

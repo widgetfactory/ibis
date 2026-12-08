@@ -27,10 +27,6 @@
    * ibis.each([1, 2, 3], function(v, i) {
    *   console.log(i + '=' + v);
    * });
-   *
-   * // Checking for a specific browser
-   * if (ibis.isIE)
-   *   console.log("IE");
    */
   var ibis = {
     /**

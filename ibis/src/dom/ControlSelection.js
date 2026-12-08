@@ -33,20 +33,6 @@
     return func;
   }
 
-  function hasContentEditableState(node, value) {
-    if (node && node.nodeType === 1) {
-      if (node.contentEditable === value) {
-        return true;
-      }
-
-      if (node.getAttribute('data-mce-contenteditable') === value) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   /**
 	 * This class handles control selection of elements. Controls are elements
 	 * that can be resized and needs to be selected as a whole. It adds custom resize handles
@@ -66,25 +52,12 @@
 	 */
   ibis.dom.ControlSelection = function (selection, editor) {
 
-    function getContentEditableRoot(root, node) {
-      while (node && node != root) {
-        if (hasContentEditableState(node, 'true') || hasContentEditableState(node, 'false')) {
-          return node;
-        }
-
-        node = node.parentNode;
-      }
-
-      return null;
-    }
-
     var dom = editor.dom,
       each = ibis.each;
-    var selectedElm, selectedElmGhost, resizeHelper, resizeHandles, selectedHandle, lastMouseDownEvent;
+    var selectedElm, selectedElmGhost, resizeHelper, resizeHandles, selectedHandle;
     var startX, startY, selectedElmX, selectedElmY, startW, startH, ratio, resizeStarted;
     var width, height, editableDoc = editor.getDoc(),
-      rootDocument = document,
-      isIE = ibis.isIE && ibis.isIE < 11;
+      rootDocument = document;
 
     var abs = Math.abs,
       round = Math.round,
@@ -264,9 +237,7 @@
 
       dom.removeClass(selectedElm, 'mce-resizing');
 
-      if (!isIE || selectedElm.nodeName == "TABLE") {
-        showResizeRect(selectedElm);
-      }
+      showResizeRect(selectedElm);
 
       editor.onObjectResized.dispatch(editor, selectedElm, width, height);
 
@@ -290,7 +261,6 @@
 
       // Reset width/height if user selects a new image/table
       if (selectedElm != targetElm) {
-        detachResizeStartListener();
         selectedElm = targetElm;
         width = height = 0;
       }
@@ -375,14 +345,6 @@
             style: 'cursor:' + name + '-resize;'
           });
 
-          // Hides IE move layer cursor
-          // If we set it on Chrome we get this wounderful bug: #6725
-          // Edge doesn't have this issue however setting contenteditable
-          // will move the selection to that element on Edge 17 see #TINY-1679
-          if (isIE === 11) {
-            handleElm.contentEditable = false;
-          }
-
           dom.bind(handleElm, 'mousedown', function (e) {
             e.stopImmediatePropagation();
             e.preventDefault();
@@ -446,105 +408,19 @@
       });
 
       controlElm = e.type == 'mousedown' ? e.target : selection.getNode();
-      controlElm = dom.closest(controlElm, isIE ? 'table' : 'table,img,[data-mce-resize]')[0];
+      controlElm = dom.closest(controlElm, 'table,img,[data-mce-resize]')[0];
 
       if (isChildOrEqual(controlElm, rootElement)) {
         disableGeckoResize();
         startElm = selection.getStart(true);
 
         if (isChildOrEqual(startElm, controlElm) && isChildOrEqual(selection.getEnd(true), controlElm)) {
-          if (!isIE || (controlElm != startElm && startElm.nodeName !== 'IMG')) {
-            showResizeRect(controlElm);
-            return;
-          }
+          showResizeRect(controlElm);
+          return;
         }
       }
 
       hideResizeRect();
-    }
-
-    function attachEvent(elm, name, func) {
-      if (elm && elm.attachEvent) {
-        elm.attachEvent('on' + name, func);
-      }
-    }
-
-    function detachEvent(elm, name, func) {
-      if (elm && elm.detachEvent) {
-        elm.detachEvent('on' + name, func);
-      }
-    }
-
-    function resizeNativeStart(e) {
-      var target = e.srcElement,
-        pos, name, corner, cornerX, cornerY, relativeX, relativeY;
-
-      pos = target.getBoundingClientRect();
-      relativeX = lastMouseDownEvent.clientX - pos.left;
-      relativeY = lastMouseDownEvent.clientY - pos.top;
-
-      // Figure out what corner we are draging on
-      for (name in resizeHandles) {
-        corner = resizeHandles[name];
-
-        cornerX = target.offsetWidth * corner[0];
-        cornerY = target.offsetHeight * corner[1];
-
-        if (abs(cornerX - relativeX) < 8 && abs(cornerY - relativeY) < 8) {
-          selectedHandle = corner;
-          break;
-        }
-      }
-
-      // Remove native selection and let the magic begin
-      resizeStarted = true;
-
-      editor.onObjectResizeStart.dispatch(editor, selectedElm, selectedElm.clientWidth, selectedElm.clientHeight);
-
-      editor.getDoc().selection.empty();
-      showResizeRect(target, name, lastMouseDownEvent);
-    }
-
-    function preventDefault(e) {
-      if (e.preventDefault) {
-        e.preventDefault();
-      } else {
-        e.returnValue = false; // IE
-      }
-    }
-
-    function isWithinContentEditableFalse(elm) {
-      return hasContentEditableState(getContentEditableRoot(editor.getBody(), elm), 'false');
-    }
-
-    function nativeControlSelect(e) {
-      var target = e.srcElement;
-
-      if (isWithinContentEditableFalse(target)) {
-        preventDefault(e);
-        return;
-      }
-
-      if (target != selectedElm) {
-        editor.onObjectSelected.dispatch(editor, target);
-
-        detachResizeStartListener();
-
-        if (target.id.indexOf('mceResizeHandle') === 0) {
-          e.returnValue = false;
-          return;
-        }
-
-        if (target.nodeName == 'IMG' || target.nodeName == 'TABLE') {
-          hideResizeRect();
-          selectedElm = target;
-          attachEvent(target, 'resizestart', resizeNativeStart);
-        }
-      }
-    }
-
-    function detachResizeStartListener() {
-      detachEvent(selectedElm, 'resizestart', resizeNativeStart);
     }
 
     function unbindResizeHandleEvents() {
@@ -567,89 +443,8 @@
       }
     }
 
-    function controlSelect(elm) {
-      var ctrlRng;
-
-      if (!isIE) {
-        return;
-      }
-
-      ctrlRng = editableDoc.body.createControlRange();
-
-      try {
-        ctrlRng.addElement(elm);
-        ctrlRng.select();
-        return true;
-      } catch (ex) {
-        // Ignore since the element can't be control selected for example a P tag
-      }
-    }
-
-    function selectControl(editor, e) {
-      var target = e.target,
-        nodeName = target.nodeName;
-
-      if (!resizeStarted && /^(TABLE|IMG|HR)$/.test(nodeName) && !isWithinContentEditableFalse(target)) {
-        editor.selection.select(target, nodeName == 'TABLE');
-
-        // Only fire once since nodeChange is expensive
-        if (e.type == 'mousedown') {
-          editor.nodeChanged();
-        }
-      }
-    }
-
     editor.onInit.add(function (editor) {
-      if (isIE) {
-        // Hide the resize rect on resize and reselect the image
-        editor.onObjectResized.add(function (editor, e) {
-          if (e.target.nodeName != 'TABLE') {
-            hideResizeRect();
-            controlSelect(e.target);
-          }
-        });
-
-        attachEvent(rootElement, 'controlselect', nativeControlSelect);
-
-        editor.onMouseDown.add(function (editor, e) {
-          lastMouseDownEvent = e;
-        });
-      } else {
-        disableGeckoResize();
-
-        // Sniff sniff, hard to feature detect this stuff
-        if (ibis.isIE >= 11 || ibis.isIE12) {
-          // Needs to be click on Edge / WebKit to properly select images
-          editor.onClick.add(selectControl);
-
-          // Needs to be mousedown for drag/drop to work on IE 11
-          editor.onMouseDown.add(selectControl);
-
-          editor.dom.bind(rootElement, 'mscontrolselect', function (e) {
-            function delayedSelect(node) {
-              setTimeout(function () {
-                editor.selection.select(node);
-              }, 0);
-            }
-
-            if (isWithinContentEditableFalse(e.target)) {
-              e.preventDefault();
-              delayedSelect(e.target);
-              return;
-            }
-
-            if (/^(TABLE|IMG|HR)$/.test(e.target.nodeName)) {
-              e.preventDefault();
-
-              // This moves the selection from being a control selection to a text like selection like in WebKit #6753
-              // TODO: Fix this the day IE works like other browsers without this nasty native ugly control selections.
-              if (e.target.tagName == 'IMG') {
-                delayedSelect(e.target);
-              }
-            }
-          });
-        }
-      }
+      disableGeckoResize();
 
       var throttledUpdateResizeRect = debounce(function (e) {
         updateResizeRect(e);
@@ -694,11 +489,6 @@
 
     function destroy() {
       selectedElm = selectedElmGhost = null;
-
-      if (isIE) {
-        detachResizeStartListener();
-        detachEvent(rootElement, 'controlselect', nativeControlSelect);
-      }
     }
 
     return {
@@ -706,7 +496,6 @@
       showResizeRect: showResizeRect,
       hideResizeRect: hideResizeRect,
       updateResizeRect: updateResizeRect,
-      controlSelect: controlSelect,
       destroy: destroy
     };
   };

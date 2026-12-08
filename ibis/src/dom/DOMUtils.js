@@ -13,7 +13,6 @@
   var each = ibis.each,
     is = ibis.is,
     isWebKit = ibis.isWebKit,
-    isIE = ibis.isIE,
     Entities = ibis.html.Entities,
     //simpleSelectorRe = /^([a-z0-9],?)+$/i,
     whiteSpaceRegExp = /^[ \t\r\n]*$/,
@@ -78,8 +77,9 @@
     self.files = {};
     self.cssFlicker = false;
     self.counter = 0;
-    self.stdMode = !ibis.isIE || d.documentMode >= 8;
-    self.boxModel = !ibis.isIE || d.compatMode == "CSS1Compat" || self.stdMode;
+    // Kept for backwards compatibility, always true in supported browsers
+    self.stdMode = true;
+    self.boxModel = true;
     self.hasOuterHTML = "outerHTML" in d.createElement("a");
 
     self.settings = s = ibis.extend({
@@ -147,8 +147,7 @@
       var self = this,
         clone, doc;
 
-      // TODO: Add feature detection here in the future
-      if (!isIE || ibis.isIE11 || node.nodeType !== 1 || deep) {
+      if (node.nodeType !== 1 || deep) {
         return node.cloneNode(deep);
       }
 
@@ -203,11 +202,10 @@
      * @return {Object} Viewport object with fields x, y, w and h.
      */
     getViewPort: function (w) {
-      var d, b;
+      var b;
 
       w = !w ? this.win : w;
-      d = w.document;
-      b = this.boxModel ? d.documentElement : d.body;
+      b = w.document.documentElement;
 
       // Returns viewport size excluding scrollbars
       return {
@@ -662,7 +660,7 @@
         if (keep_children) {
           while ((child = node.firstChild)) {
             // IE 8 will crash if you don't remove completely empty text nodes
-            if (!ibis.isIE || child.nodeType !== 3 || child.nodeValue) {
+            if (child.nodeType !== 3 || child.nodeValue) {
               parent.insertBefore(child, node);
             } else {
               node.removeChild(child);
@@ -730,7 +728,7 @@
         }
 
         if (na == 'float') {
-          na = ibis.isIE && ibis.isIE < 12 ? 'styleFloat' : 'cssFloat';
+          na = 'cssFloat';
         }
 
         s[na] = v || '';
@@ -1014,11 +1012,6 @@
         }
       }
 
-      if (isIE && self.props[n]) {
-        v = e[self.props[n]];
-        v = v && v.nodeValue ? v.nodeValue : v;
-      }
-
       if (!v) {
         v = e.getAttribute(n, 2);
       }
@@ -1052,78 +1045,6 @@
       // Remove Apple and WebKit stuff
       if (isWebKit && n === "class" && v) {
         v = v.replace(/(apple|webkit)\-[a-z\-]+/gi, '');
-      }
-
-      // Handle IE issues
-      if (isIE) {
-        switch (n) {
-          case 'rowspan':
-          case 'colspan':
-            // IE returns 1 as default value
-            if (v === 1) {
-              v = '';
-            }
-
-            break;
-
-          case 'size':
-            // IE returns +0 as default value for size
-            if (v === '+0' || v === 20 || v === 0) {
-              v = '';
-            }
-
-            break;
-
-          case 'width':
-          case 'height':
-          case 'vspace':
-          case 'checked':
-          case 'disabled':
-          case 'readonly':
-            if (v === 0) {
-              v = '';
-            }
-
-            break;
-
-          case 'hspace':
-            // IE returns -1 as default value
-            if (v === -1) {
-              v = '';
-            }
-
-            break;
-
-          case 'maxlength':
-          case 'tabindex':
-            // IE returns default value
-            if (v === 32768 || v === 2147483647 || v === '32768') {
-              v = '';
-            }
-
-            break;
-
-          case 'multiple':
-          case 'compact':
-          case 'noshade':
-          case 'nowrap':
-            if (v === 65535) {
-              return n;
-            }
-
-            return dv;
-
-          case 'shape':
-            v = v.toLowerCase();
-            break;
-
-          default:
-            // IE has odd anonymous function for event attributes
-            if (n.indexOf('on') === 0 && v) {
-              v = '' + v;
-              v = v.replace(/^function\s+\w+\(\)\s+\{\s+(.*)\s+\}$/, '$1');
-            }
-        }
       }
 
       return (v !== undef && v !== null && v !== '') ? '' + v : dv;
@@ -1187,7 +1108,7 @@
         // Must check the computed style (pass true) — inline style is '' when unset, not 'static'
         if (ro === body && n.getBoundingClientRect && self.getStyle(body, 'position', true) === 'static') {
           n = n.getBoundingClientRect();
-          e = self.boxModel ? d.documentElement : d.body;
+          e = d.documentElement;
 
           // Add scroll offsets from documentElement or body since IE with the wrong box model will use d.body and so do WebKit
           // Also remove the body/documentelement clientTop/clientLeft on IE 6, 7 since they offset the position
@@ -1518,36 +1439,7 @@
       var self = this;
 
       return self.run(element, function (element) {
-        if (isIE) {
-          // Remove all child nodes, IE keeps empty text nodes in DOM
-          while (element.firstChild) {
-            element.removeChild(element.firstChild);
-          }
-
-          try {
-            // IE will remove comments from the beginning
-            // unless you padd the contents with something
-            element.innerHTML = '<br />' + html;
-            element.removeChild(element.firstChild);
-          } catch (ex) {
-            // IE sometimes produces an unknown runtime error on innerHTML if it's an block element within a block element for example a div inside a p
-            // This seems to fix this problem
-
-            // Create new div with HTML contents and a BR infront to keep comments
-            var newElement = self.create('div');
-            newElement.innerHTML = '<br />' + html;
-
-            // Add all children from div to target
-            each(ibis.grep(newElement.childNodes), function (node, i) {
-              // Skip br element
-              if (i && element.canHaveHTML) {
-                element.appendChild(node);
-              }
-            });
-          }
-        } else {
-          element.innerHTML = html;
-        }
+        element.innerHTML = html;
 
         return html;
       });
@@ -1621,21 +1513,7 @@
         if (e.nodeType == 1) {
           d = d || e.ownerDocument || self.doc;
 
-          if (isIE) {
-            try {
-              // Try outerHTML for IE it sometimes produces an unknown runtime error
-              if (isIE && e.nodeType == 1) {
-                e.outerHTML = h;
-              } else {
-                setHTML(e, h, d);
-              }
-            } catch (ex) {
-              // Fix for unknown runtime error
-              setHTML(e, h, d);
-            }
-          } else {
-            setHTML(e, h, d);
-          }
+          setHTML(e, h, d);
         }
       });
     },
@@ -1945,39 +1823,10 @@
      * @return {NodeList} NodeList with attributes.
      */
     getAttribs: function (n) {
-      var o;
-
       n = this.get(n);
 
       if (!n) {
         return [];
-      }
-
-      if (isIE) {
-        o = [];
-
-        // Object will throw exception in IE
-        if (n.nodeName == 'OBJECT') {
-          return n.attributes;
-        }
-
-        // IE doesn't keep the selected attribute if you clone option elements
-        if (n.nodeName === 'OPTION' && this.getAttrib(n, 'selected')) {
-          o.push({
-            specified: 1,
-            nodeName: 'selected'
-          });
-        }
-
-        // It's crazy that this is faster in IE but it's because it returns all attributes all the time
-        n.cloneNode(false).outerHTML.replace(/<\/?[\w:\-]+ ?|=[\"][^\"]+\"|=\'[^\']+\'|=[\w\-]+|>/gi, '').replace(/[\w:\-]+/gi, function (a) {
-          o.push({
-            specified: 1,
-            nodeName: a
-          });
-        });
-
-        return o;
       }
 
       return n.attributes;

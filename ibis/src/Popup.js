@@ -166,11 +166,7 @@ var ibisPopup = {
 	 *
 	 * @method restoreSelection
 	 */
-	restoreSelection: function () {
-		if (!this.isWindow && ibis.isIE) {
-			this.editor.selection.moveToBookmark(this.editor.windowManager.bookmark);
-		}
-	},
+	restoreSelection: function () {},
 
 	/**
 	 * Executes a color picker on the specified element id. When the user
@@ -275,7 +271,7 @@ var ibisPopup = {
 			window.focus();
 		}
 
-		if (!ibis.isIE && !this.isWindow) {
+		if (!this.isWindow) {
 			dom.bind(document, 'focus', function () {
 				editor.windowManager.focus(this.id);
 			});

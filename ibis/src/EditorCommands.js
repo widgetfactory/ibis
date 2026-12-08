@@ -550,13 +550,10 @@
           if (node && node.nodeType == 3) {
             rng.setStart(node, node.nodeValue.length);
 
-            // TODO: Why can't we normalize on IE
-            if (!ibis.isIE) {
-              node2 = marker.nextSibling;
-              if (node2 && node2.nodeType == 3) {
-                node.appendData(node2.data);
-                node2.parentNode.removeChild(node2);
-              }
+            node2 = marker.nextSibling;
+            if (node2 && node2.nodeType == 3) {
+              node.appendData(node2.data);
+              node2.parentNode.removeChild(node2);
             }
           } else {
             // If the previous sibling isn't a text node or doesn't exist set the selection before the marker node

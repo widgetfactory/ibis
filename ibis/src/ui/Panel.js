@@ -112,13 +112,7 @@
       });
     },
 
-    storeSelection: function () {
-      // Store bookmark
-      if (ibis.isIE) {
-        this.editor.focus();
-        this.bookmark = this.editor.selection.getBookmark(1);
-      }
-    },
+    storeSelection: function () {},
 
     restoreSelection: function () {
       if (this.bookmark) {

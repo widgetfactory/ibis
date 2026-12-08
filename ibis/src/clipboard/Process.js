@@ -13,7 +13,6 @@ import * as WordFilter from './WordFilter';
 import * as Styles from './Styles';
 
 var each = ibis.each;
-var isIE = ibis.isIE || ibis.isIE12;
 
 function preProcess(editor, o) {
     var h = o.content;
@@ -119,15 +118,6 @@ function postProcess(editor, o) {
             dom.setAttrib(el, 'src', editor.convertURL(src));
         }
     });
-
-    // remove font and underline tags in IE
-    if (isIE) {
-        each(dom.select('a', o.node), function (el) {
-            each(dom.select('font,u'), function (n) {
-                dom.remove(n, 1);
-            });
-        });
-    }
 
     // remove tags
     if (settings.paste_remove_tags) {

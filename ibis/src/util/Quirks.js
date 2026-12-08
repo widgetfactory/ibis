@@ -23,9 +23,6 @@ ibis.util.Quirks = function (editor) {
     RangeUtils = ibis.dom.RangeUtils,
     TreeWalker = ibis.dom.TreeWalker;
 
-  var mceInternalUrlPrefix = 'data:text/mce-internal,';
-  var mceInternalDataType = ibis.isIE ? 'Text' : 'URL';
-
   /**
    * Executes a command with a specific state this can be to enable/disable browser editing features.
    */
@@ -45,77 +42,6 @@ ibis.util.Quirks = function (editor) {
    */
   function isDefaultPrevented(e) {
     return e.isDefaultPrevented();
-  }
-
-  /**
-   * Sets Text/URL data on the event's dataTransfer object to a special data:text/mce-internal url.
-   * This is to workaround the inability to set custom contentType on IE and Safari.
-   * The editor's selected content is encoded into this url so drag and drop between editors will work.
-   *
-   * @private
-   * @param {DragEvent} e Event object
-   */
-  function setMceInternalContent(e) {
-    var selectionHtml, internalContent;
-
-    if (e.dataTransfer) {
-      if (editor.selection.isCollapsed() && e.target.tagName == 'IMG') {
-        selection.select(e.target);
-      }
-
-      selectionHtml = editor.selection.getContent();
-
-      // Safari/IE doesn't support custom dataTransfer items so we can only use URL and Text
-      if (selectionHtml.length > 0) {
-        internalContent = mceInternalUrlPrefix + escape(editor.id) + ',' + escape(selectionHtml);
-        e.dataTransfer.setData(mceInternalDataType, internalContent);
-      }
-    }
-  }
-
-  /**
-   * Gets content of special data:text/mce-internal url on the event's dataTransfer object.
-   * This is to workaround the inability to set custom contentType on IE and Safari.
-   * The editor's selected content is encoded into this url so drag and drop between editors will work.
-   *
-   * @private
-   * @param {DragEvent} e Event object
-   * @returns {String} mce-internal content
-   */
-  function getMceInternalContent(e) {
-    var internalContent;
-
-    if (e.dataTransfer) {
-      internalContent = e.dataTransfer.getData(mceInternalDataType);
-
-      if (internalContent && internalContent.indexOf(mceInternalUrlPrefix) >= 0) {
-        internalContent = internalContent.substr(mceInternalUrlPrefix.length).split(',');
-
-        return {
-          id: unescape(internalContent[0]),
-          html: unescape(internalContent[1])
-        };
-      }
-    }
-
-    return null;
-  }
-
-  /**
-   * Inserts contents using the paste clipboard command if it's available if it isn't it will fallback
-   * to the core command.
-   *
-   * @private
-   * @param {String} content Content to insert at selection.
-   */
-  function insertClipboardContents(content) {
-    if (editor.queryCommandSupported('mceInsertClipboardContent')) {
-      editor.execCommand('mceInsertClipboardContent', false, {
-        content: content
-      });
-    } else {
-      editor.execCommand('mceInsertContent', false, content);
-    }
   }
 
   /**
@@ -1237,13 +1163,6 @@ ibis.util.Quirks = function (editor) {
         var rng;
 
         if (e.target.nodeName == 'HTML') {
-          // Edge seems to only need focus if we set the range
-          // the caret will become invisible and moved out of the iframe!!
-          if (ibis.isIE12) {
-            editor.getBody().focus();
-            return;
-          }
-
           // Need to store away non collapsed ranges since the focus call will mess that up see #7382
           rng = editor.selection.getRng();
           editor.getBody().focus();
@@ -1268,13 +1187,6 @@ ibis.util.Quirks = function (editor) {
         }
       });
     }
-  }
-
-  /**
-   * Disables the autolinking in IE 9+ this is then re-enabled by the autolink plugin.
-   */
-  function disableAutoUrlDetect() {
-    setEditorCommandState("AutoUrlDetect", false);
   }
 
   /**
@@ -1381,30 +1293,6 @@ ibis.util.Quirks = function (editor) {
       while (i--) {
         if (nodes[i].attr('class') == 'Apple-interchange-newline') {
           nodes[i].remove();
-        }
-      }
-    });
-  }
-
-  /**
-   * IE cannot set custom contentType's on drag events, and also does not properly drag/drop between
-   * editors. This uses a special data:text/mce-internal URL to pass data when drag/drop between editors.
-   */
-  function ieInternalDragAndDrop() {
-    editor.dom.bind('dragstart', function (e) {
-      setMceInternalContent(e);
-    });
-
-    editor.dom.bind('dragstart', function (e) {
-      if (!isDefaultPrevented(e)) {
-        var internalContent = getMceInternalContent(e);
-
-        if (internalContent && internalContent.id != editor.id) {
-          e.preventDefault();
-
-          var rng = RangeUtils.getCaretRangeFromPoint(e.x, e.y, editor.getDoc());
-          selection.setRng(rng);
-          insertClipboardContents(internalContent.html);
         }
       }
     });
@@ -1915,17 +1803,6 @@ ibis.util.Quirks = function (editor) {
     } else {
       selectAll();
     }
-  }
-
-  if (ibis.isIE) {
-    bodyHeight();
-    selectAll();
-    disableAutoUrlDetect();
-    ieInternalDragAndDrop();
-  }
-
-  if (ibis.isIE >= 11) {
-    disableBackspaceIntoATable();
   }
 
   // Gecko
