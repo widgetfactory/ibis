@@ -134,7 +134,7 @@
   /**
      * Entity encoder class.
      *
-     * @class ibis.html.SaxParser
+     * @class ibis.html.Entities
      * @static
      * @version 3.4
      */
