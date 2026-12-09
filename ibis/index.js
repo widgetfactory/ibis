@@ -30,7 +30,6 @@ import './src/file/Conversions';
 import './src/html/Entities.js';
 import './src/html/Styles.js';
 import './src/html/Schema.js';
-import './src/html/SaxParser.js';
 import './src/html/Node.js';
 import './src/html/TransparentElements.js';
 import './src/html/FilterNode.js';

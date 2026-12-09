@@ -9,12 +9,13 @@
  */
 
 /**
- * This class is used to write HTML tags out it can be used with the Serializer or the SaxParser.
+ * This class is used to write HTML tags out it can be used with the Serializer.
  *
  * @class ibis.html.Writer
  * @example
  * var writer = new ibis.html.Writer({indent : true});
- * var parser = new ibis.html.SaxParser(writer).parse('<p><br></p>');
+ * writer.start('p');
+ * writer.end('p');
  * console.log(writer.getContent());
  *
  * @class ibis.html.Writer
