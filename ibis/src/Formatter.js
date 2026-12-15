@@ -1131,6 +1131,19 @@
         return out;
       }
 
+      // Innermost first/last descendant of a node, skipping bookmarks and whitespace
+      function findEdgeLeaf(node, start) {
+        var child = node[start ? 'firstChild' : 'lastChild'];
+
+        for (; child; child = child[start ? 'nextSibling' : 'previousSibling']) {
+          if (!isBookmarkNode(child) && !isWhiteSpaceNode(child) && !isCaretNode(child)) {
+            return findEdgeLeaf(child, start);
+          }
+        }
+
+        return node;
+      }
+
       function removeRngStyle(rng) {
         var startContainer, endContainer;
         var commonAncestorContainer = rng.commonAncestorContainer;
@@ -1140,6 +1153,15 @@
         if (format.split) {
           startContainer = getContainer(rng, TRUE);
           endContainer = getContainer(rng);
+
+          // Narrow an inline end that contains the other end, so splitting one end can't move or detach the other
+          if (!isBlock(endContainer) && dom.isChildOf(startContainer, endContainer)) {
+            endContainer = findEdgeLeaf(endContainer, false);
+          }
+
+          if (!isBlock(startContainer) && dom.isChildOf(endContainer, startContainer)) {
+            startContainer = findEdgeLeaf(startContainer, true);
+          }
 
           if (startContainer != endContainer) {
             // WebKit will render the table incorrectly if we wrap a TH or TD in a SPAN
@@ -1166,23 +1188,30 @@
             // since splitting the start removes its format root from the DOM. If that
             // format root is the end container, the range end would point at a detached
             // node and the walk below would run to the end of the document.
-            startContainer = wrap(startContainer, 'span', {
-              id: '_start',
-              'data-mce-type': 'bookmark'
-            });
+            try {
+              startContainer = wrap(startContainer, 'span', {
+                id: '_start',
+                'data-mce-type': 'bookmark'
+              });
 
-            endContainer = wrap(endContainer, 'span', {
-              id: '_end',
-              'data-mce-type': 'bookmark'
-            });
+              endContainer = wrap(endContainer, 'span', {
+                id: '_end',
+                'data-mce-type': 'bookmark'
+              });
 
-            // Split start/end
-            splitToFormatRoot(startContainer);
-            splitToFormatRoot(endContainer);
+              // Split start/end
+              splitToFormatRoot(startContainer);
+              splitToFormatRoot(endContainer);
 
-            // Unwrap start/end to get real elements again
-            startContainer = unwrap(TRUE);
-            endContainer = unwrap();
+              // Unwrap start/end to get real elements again
+              startContainer = unwrap(TRUE);
+              endContainer = unwrap();
+            } finally {
+              // Never leave split bookmarks behind, a later remove would pick them up
+              each(dom.select('span[id="_start"],span[id="_end"]'), function (node) {
+                dom.remove(node, true);
+              });
+            }
           } else {
             startContainer = endContainer = splitToFormatRoot(startContainer);
           }
