@@ -567,6 +567,11 @@
               return false;
             }
 
+            // a transparent element holding blocks, eg: a block link, is a block itself
+            if (node.attr('data-mce-block')) {
+              return false;
+            }
+
             // optional: treat contenteditable=false as a boundary
             if (node.attr('contenteditable') === 'false') {
               return false;
