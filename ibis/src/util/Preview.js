@@ -322,8 +322,6 @@
       left: -0xFFFF
     });
 
-    previewElm.setAttribute('data-mce-type', 'temp');
-
     // get body background color and element background color
     var bodybg = dom.getStyle(ed.getBody(), 'background-color', true), elmbg = dom.getStyle(previewElm, 'background-color', true);
 

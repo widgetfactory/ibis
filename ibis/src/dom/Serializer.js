@@ -183,18 +183,13 @@
       }
     });
 
-    // Remove bookmark and temp elements
+    // Remove bookmark elements
     htmlParser.addAttributeFilter('data-mce-type', function (nodes, name, args) {
       var i = nodes.length,
         node;
 
       while (i--) {
         node = nodes[i];
-
-        if (node.attributes.map['data-mce-type'] === 'temp') {
-          node.remove();
-          continue;
-        }
 
         if (node.attributes.map['data-mce-type'] === 'bookmark' && !args.cleanup) {
           node.remove();
@@ -430,11 +425,6 @@
           oldDoc = dom.doc;
           dom.doc = doc;
         }
-
-        // temp elements are removed before parsing, validation could wrap an invalid one in an element the filter would not remove
-        each(clonedNode.querySelectorAll('[data-mce-type="temp"]'), function (elm) {
-          elm.parentNode.removeChild(elm);
-        });
 
         args = args || {};
         args.format = args.format || 'html';
