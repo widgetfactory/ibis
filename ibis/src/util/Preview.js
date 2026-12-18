@@ -14,8 +14,6 @@
 
   var rgba = {}, luma = {}, white = 'rgb(255, 255, 255)';
 
-  var previewElm;
-
   function getRGBA(val) {
     if (!rgba[val]) {
       var r = 0, b = 0, g = 0, a = 1, values, match;
@@ -256,16 +254,11 @@
       ('0' + finalRgb[2].toString(16)).slice(-2);
   }
 
-  var resetElm = function () {
-    if (previewElm && previewElm.parentNode) {
-      previewElm.parentNode.removeChild(previewElm);
+  // the preview element is removed after each use, kept for b/c
+  var resetElm = function () { };
 
-      previewElm = null;
-    }
-  };
-
-  var getCssText = function (ed, fmt, reset) {
-    var name, dom = ed.dom,
+  var getCssText = function (ed, fmt) {
+    var name, dom = ed.dom, previewElm,
       previewCss = {};
 
     fmt = extend({ styles: [], attributes: [], classes: '' }, fmt);
@@ -294,13 +287,9 @@
     // Create block/inline element to use for preview
     name = fmt.block || fmt.inline || 'div';
 
-    if (!previewElm || previewElm.nodeName != name.toUpperCase()) {
-      previewElm = dom.create(name);
-      ed.getBody().appendChild(previewElm);
-    }
-
-    // clear preview element
-    dom.removeAllAttribs(previewElm);
+    // menu styles are computed lazily, so the element must not be left in the content
+    previewElm = dom.create(name);
+    ed.getBody().appendChild(previewElm);
 
     // Add format styles to preview element
     each(fmt.styles, function (value, name) {
@@ -383,9 +372,7 @@
       css += key + ':' + value + ';';
     }
 
-    if (reset) {
-      resetElm();
-    }
+    dom.remove(previewElm);
 
     return css;
   };

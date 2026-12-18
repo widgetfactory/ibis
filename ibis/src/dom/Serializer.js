@@ -431,6 +431,11 @@
           dom.doc = doc;
         }
 
+        // temp elements are removed before parsing, validation could wrap an invalid one in an element the filter would not remove
+        each(clonedNode.querySelectorAll('[data-mce-type="temp"]'), function (elm) {
+          elm.parentNode.removeChild(elm);
+        });
+
         args = args || {};
         args.format = args.format || 'html';
 
