@@ -500,6 +500,18 @@ function isPlainTextFileUrl(content) {
 var setup = function (editor, pasteBin) {
     var keyboardPastePlainTextState, keyboardPasteTimeStamp = 0;
 
+    // paste the next paste event as plain text, eg: a context menu Paste as Plain Text
+    var pastePlainTextOnce = false;
+
+    editor.addCommand('mcePastePlainTextOnce', function (ui, value) {
+        pastePlainTextOnce = value !== false;
+    });
+
+    // a dismissed browser paste prompt must not leave the flag set
+    editor.onMouseDown.add(function () {
+        pastePlainTextOnce = false;
+    });
+
     // Add command for external usage
     editor.addCommand('mceInsertClipboardContent', function (u, data) {        
         if (data.text) {
@@ -543,8 +555,9 @@ var setup = function (editor, pasteBin) {
 
         var internal = Utils.hasContentType(clipboardContent, InternalHtml.internalHtmlMime());
 
-        var pasteAsPlainText = keyboardPastePlainTextState;
+        var pasteAsPlainText = keyboardPastePlainTextState || pastePlainTextOnce;
         keyboardPastePlainTextState = false;
+        pastePlainTextOnce = false;
 
         if (editor.settings.paste_plain_text === true && !internal) {
             pasteAsPlainText = true;
@@ -647,6 +660,8 @@ var setup = function (editor, pasteBin) {
     }
 
     editor.onKeyDown.add(function (editor, e) {
+        pastePlainTextOnce = false;
+
         // Ctrl+V or Shift+Insert
         if (isKeyboardPasteEvent(e) && !e.isDefaultPrevented()) {
             keyboardPasteTimeStamp = new Date().getTime();
