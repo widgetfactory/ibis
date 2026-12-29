@@ -520,9 +520,53 @@ import DOMPurify from "dompurify";
             }
         };
 
+        /**
+         * Takes the content out of each noscript element so DOMPurify keeps the element, if script is allowed.
+         * @param {Element} body - Root element to search.
+         * @param {String} mimeType - MIME type passed on to sanitize.
+         * @returns {Array} Pairs of noscript element and its sanitized content.
+         */
+        function holdNoscript(body, mimeType) {
+            if (!schema.isValid('script') || !body.querySelectorAll) {
+                return [];
+            }
+
+            var held = [];
+
+            Array.from(body.querySelectorAll('noscript')).forEach(function (elm) {
+                // nested noscript moves with its outer element
+                if (!body.contains(elm)) {
+                    return;
+                }
+
+                var content = elm.ownerDocument.createElement('body');
+
+                while (elm.firstChild) {
+                    content.appendChild(elm.firstChild);
+                }
+
+                held.push([elm, sanitize(content, mimeType)]);
+            });
+
+            return held;
+        }
+
         function sanitize(body, mimeType) {
             if (settings.sanitize_html !== false) {
-                return purify(body, mimeType);
+                // DOMPurify removes noscript holding markup, a guard that adds nothing when script is allowed
+                var held = holdNoscript(body, mimeType);
+
+                body = purify(body, mimeType);
+
+                held.forEach(function (pair) {
+                    if (body.contains(pair[0])) {
+                        while (pair[1].firstChild) {
+                            pair[0].appendChild(pair[1].firstChild);
+                        }
+                    }
+                });
+
+                return body;
             }
 
             var iterator = document.createNodeIterator(

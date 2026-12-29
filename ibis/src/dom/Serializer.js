@@ -197,19 +197,6 @@
       }
     });
 
-    htmlParser.addNodeFilter('noscript', function (nodes) {
-      var i = nodes.length,
-        node;
-
-      while (i--) {
-        node = nodes[i].firstChild;
-
-        if (node) {
-          node.value = ibis.html.Entities.decode(node.value);
-        }
-      }
-    });
-
     // Force script into CDATA sections and remove the mce- prefix also add comments around styles
     htmlParser.addNodeFilter('script,style', function (nodes, name) {
       var i = nodes.length,
@@ -412,6 +399,13 @@
           // Add the element or it's children if it's a body element to the new document
           each(clonedNode.nodeName == 'BODY' ? clonedNode.childNodes : [clonedNode], function (node) {
             doc.body.appendChild(doc.importNode(node, true));
+          });
+
+          // noscript is raw text in the editor, parse it as markup in this scripting-disabled document
+          each(doc.body.querySelectorAll('noscript'), function (elm) {
+            if (elm.firstChild && !elm.firstElementChild) {
+              elm.innerHTML = elm.textContent;
+            }
           });
 
           // Grab first child or body element for serialization

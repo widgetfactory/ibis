@@ -469,7 +469,7 @@
     validClasses = compileElementMap(settings.valid_classes, 'map');
 
     // Setup map objects
-    whiteSpaceElementsMap = createLookupTable('whitespace_elements', 'pre script noscript style textarea video audio iframe object code');
+    whiteSpaceElementsMap = createLookupTable('whitespace_elements', 'pre script style textarea video audio iframe object code');
 
     selfClosingElementsMap = createLookupTable('self_closing_elements', 'colgroup dd dt li option p td tfoot th thead tr');
 
